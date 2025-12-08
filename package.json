@@ -1,0 +1,72 @@
+{
+  "name": "e-help-taza-angular",
+  "version": "0.0.0",
+  "scripts": {
+    "build-dev": "node --max_old_space_size=8192 ./node_modules/@angular/cli/bin/ng build --configuration development",
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "serve:ssr:eHelp-Taza-angular": "node dist/eHelp-Taza-angular/server/server.mjs"
+  },
+  "prettier": {
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "dependencies": {
+    "@angular-devkit/architect": "0.2002.2",
+    "@angular-devkit/build-angular": "20.2.2",
+    "@angular-devkit/core": "20.2.2",
+    "@angular-devkit/schematics": "20.2.2",
+    "@angular/animations": "20.2.4",
+    "@angular/cli": "20.2.2",
+    "@angular/common": "20.2.4",
+    "@angular/compiler": "20.2.4",
+    "@angular/compiler-cli": "20.2.4",
+    "@angular/core": "20.2.4",
+    "@angular/fire": "20.0.1",
+    "@angular/forms": "20.2.4",
+    "@angular/platform-browser": "20.2.4",
+    "@angular/platform-browser-dynamic": "20.2.4",
+    "@angular/platform-server": "20.2.4",
+    "@angular/router": "20.2.4",
+    "@angular/ssr": "20.2.2",
+    "@fortawesome/fontawesome-free": "^7.0.0",
+    "@schematics/angular": "20.2.2",
+    "chart.js": "4.5.0",
+    "express": "5.1.0",
+    "firebase": "11.10.0",
+    "firebase-admin": "13.5.0",
+    "firebase-functions": "6.4.0",
+    "ng2-charts": "4.1.1",
+    "ngx-spinner": "19.0.0",
+    "ngx-toastr": "19.0.0",
+    "rxjs": "~7.8.0",
+    "tslib": "2.3.0",
+    "zone.js": "0.15.1"
+  },
+  "devDependencies": {
+    "@angular/build": "20.2.2",
+    "@tailwindcss/postcss": "4.1.11",
+    "@types/express": "5.0.1",
+    "@types/jasmine": "~5.1.0",
+    "@types/node": "20.17.19",
+    "jasmine-core": "~5.8.0",
+    "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "typescript": "~5.8.2"
+  }
+}

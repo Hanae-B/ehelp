@@ -1,0 +1,160 @@
+/* discussion-modal.css */
+
+/* Animation pour le sélecteur d'emoji */
+.emoji-picker {
+  animation: slideUp 0.2s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Style pour les boutons de formatage actifs */
+.format-button-active {
+  background-color: rgb(219 234 254);
+  color: rgb(37 99 235);
+}
+
+/* Style pour le textarea avec formatage */
+textarea.bold-text {
+  font-weight: bold;
+}
+
+textarea.italic-text {
+  font-style: italic;
+}
+
+/* Animation pour les messages épinglés */
+.pinned-message {
+  position: relative;
+}
+
+.pinned-message::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(45deg, #3b82f6, #1d4ed8);
+  border-radius: 2px;
+}
+
+/* Style pour l'indicateur de réponse */
+.reply-indicator {
+  border-left: 4px solid #3b82f6;
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.1), transparent);
+}
+
+/* Animation pour les boutons d'action */
+.action-button {
+  transition: all 0.2s ease;
+}
+
+.action-button:hover {
+  transform: scale(1.05);
+}
+
+/* Style pour les emojis dans le sélecteur */
+.emoji-button {
+  transition: all 0.15s ease;
+}
+
+.emoji-button:hover {
+  background-color: #f3f4f6;
+  transform: scale(1.2);
+}
+
+/* Style pour le badge épinglé */
+.pinned-badge {
+  background: linear-gradient(45deg, #dbeafe, #bfdbfe);
+  border: 1px solid #93c5fd;
+}
+
+/* Animation pour l'apparition des messages */
+.message-appear {
+  animation: messageSlideIn 0.3s ease-out;
+}
+
+@keyframes messageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Style pour les boutons like/dislike */
+.reaction-button {
+  min-width: 40px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.reaction-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Style pour la zone de texte en focus */
+textarea:focus {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Style pour le bouton d'envoi désactivé */
+.send-button-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Style pour les fichiers attachés */
+.file-preview {
+  background: linear-gradient(45deg, #f9fafb, #f3f4f6);
+  border: 1px dashed #d1d5db;
+}
+
+/* Animation pour fermer les éléments */
+.fade-out {
+  animation: fadeOut 0.2s ease-in;
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Responsive design pour mobile */
+@media (max-width: 640px) {
+  .emoji-picker {
+    width: 250px;
+    right: 0;
+    left: auto;
+  }
+  
+  .message-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .format-buttons {
+    flex-wrap: wrap;
+  }
+}

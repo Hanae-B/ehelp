@@ -1,0 +1,418 @@
+    <div 
+      *ngIf="isOpen"
+      class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center overflow-y-auto"
+      (click)="closeEmojiPicker()"
+    >
+      <div
+        class="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto"
+        (click)="$event.stopPropagation()"
+      >
+        <!-- Header de la modal -->
+        <div class="flex items-center justify-between p-4 border-b border-[#D3DCED]">
+          <button
+            (click)="close.emit()"
+            class="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer ml-auto block"
+          >
+            <i class="fas fa-times text-lg"></i>
+          </button>
+        </div>
+
+        <!-- Indicateur d'épinglage du ticket (affiché en haut de la modal) -->
+        <div *ngIf="isTicketPinned" class="mx-6 mt-4 mb-2 inline-flex items-center bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-full text-sm font-medium shadow-md">
+          <i class="fas fa-thumbtack mr-2 text-sm"></i>
+          <span>Pinned ticket</span>
+        </div>
+
+        <div class="pb-4 pr-6 pl-8 pt-4">
+          <!-- Header avec profil, nom et informations ticket -->
+          <div class="flex items-center justify-between mb-6">
+            <!-- Partie gauche : Avatar + Nom Prénom -->
+            <div class="flex items-center space-x-3">
+              <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center">
+                <span class="text-pink-600 font-medium text-base">{{
+                  ticket?.fullName?.charAt(0) || 'U'
+                }}</span>
+              </div>
+              <div class="flex flex-col">
+                <h2 class="text-lg font-semibold text-gray-900 leading-tight">
+                  {{ ticket?.fullName || 'Unknown User' }}
+                </h2>
+              </div>
+            </div>
+
+            <!-- Partie droite : Ticket ID + Priorité + Pin -->
+            <div class="flex items-center space-x-4">
+              <span class="text-gray-500 text-sm font-medium">
+                Ticket ID: <span class="text-gray-700 font-semibold">{{ ticket?.id }}</span>
+              </span>
+              
+              <span
+                [ngClass]="getPriorityClass(ticket?.priority)"
+                *ngIf="ticket?.priority"
+                class="flex items-center"
+              >
+                <span [ngClass]="getPriorityDotClass(ticket?.priority)"></span>
+                <span class="font-medium">{{ ticket?.priority }}</span>
+              </span>
+              
+              <button 
+      class="hover:text-blue-600 transition-colors relative p-1"
+      [class.text-blue-600]="isTicketPinned"
+      [class.text-gray-400]="!isTicketPinned"
+      [class.cursor-not-allowed]="!canPinTickets()"
+      [disabled]="!canPinTickets()"
+      (click)="toggleTicketPin()"
+      [title]="canPinTickets() ? 'Épingler/Désépingler le ticket' : 'Seuls les admins et créateurs peuvent épingler'"
+    >
+      <i class="fas fa-thumbtack text-sm" [class.opacity-50]="!canPinTickets()"></i>
+      <span *ngIf="isTicketPinned" class="absolute -top-1 -right-1 w-2 h-2 bg-blue-600 rounded-full"></span>
+    </button>
+            </div>
+          </div>
+
+          <!-- Messages de discussion -->
+    <div class="space-y-6">
+      <!-- Premier message - Le problème décrit par l'utilisateur -->
+      <div class="relative">
+        <!-- Titre et métadonnées -->
+        <div class="flex items-start justify-between mb-3">
+          <h3 class="text-lg font-semibold text-gray-900 flex-1">
+            {{ getTicketTitle() }}
+          </h3>
+          <div class="flex items-center space-x-2 text-xs text-gray-500 ml-4">
+            <span>{{ getCreationDate() }}</span>
+            <span class="text-gray-400">par {{ getTicketAuthor() }}</span>
+            <i 
+              class="far fa-star text-[#B3C0DD] cursor-pointer hover:text-yellow-500 transition-colors"
+              [class.fas]="isMainMessageFavorite"
+              [class.text-yellow-500]="isMainMessageFavorite"
+              (click)="toggleMainFavorite()"
+              title="Marquer comme favori"
+            ></i>
+            <i 
+              class="fas fa-reply text-sm text-[#B3C0DD] cursor-pointer hover:text-blue-500 transition-colors"
+              (click)="replyToMessage('main')"
+              title="Répondre à ce message"
+            ></i>
+          </div>
+        </div>
+
+        <!-- ✅ CORRECTION : Afficher le vrai contenu du ticket -->
+        <p class="text-sm text-gray-700 leading-relaxed mb-4 bg-gray-50 p-4 rounded border">
+          {{ getInitialTicketMessage() }}
+        </p>
+
+        <!-- Boutons d'action -->
+        <div class="flex justify-end space-x-4">
+          <div class="flex items-center space-x-2 mt-3">
+            <button
+              (click)="toggleLike(0)"
+              class="text-[#B3C0DD] hover:text-blue-600 text-xs bg-blue-100 rounded-full px-2 py-1"
+              [class.text-blue-600]="messages[0]?.liked"
+              title="J'aime"
+            >
+              <i class="fas fa-thumbs-up mr-1"></i>
+            </button>
+            <button
+              (click)="toggleDislike(0)"
+              class="text-[#B3C0DD] hover:text-blue-500 text-xs bg-blue-100 rounded-full px-2 py-1"
+              [class.text-red-600]="messages[0]?.disliked"
+              title="Je n'aime pas"
+            >
+              <i class="far fa-thumbs-down mr-1"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Séparateur -->
+      <div class="border-t border-gray-100"></div>
+
+      <!-- Deuxième message (réponse du support) - ✅ SEULEMENT si il y a une vraie réponse -->
+      <div *ngIf="hasResponse()" class="relative">
+        <!-- Titre et métadonnées -->
+        <div class="flex items-start justify-between mb-3">
+          <h3 class="text-lg font-semibold text-gray-900 flex-1">
+            Support Response
+          </h3>
+          <div class="flex items-center space-x-2 text-xs text-gray-500 ml-4">
+            <span>{{ getMessageTime(ticket?.createdAt, 30) }}</span>
+            <i 
+              class="far fa-star text-[#B3C0DD] cursor-pointer hover:text-yellow-500 transition-colors"
+              [class.fas]="messages[1]?.isFavorite"
+              [class.text-yellow-500]="messages[1]?.isFavorite"
+              (click)="toggleMessageFavorite(1)"
+              title="Marquer comme favori"
+            ></i>
+            <i 
+              class="fas fa-reply text-sm text-[#B3C0DD] cursor-pointer hover:text-blue-500 transition-colors"
+              (click)="replyToMessage('response')"
+              title="Répondre à cette réponse"
+            ></i>
+          </div>
+        </div>
+        <div class="text-xs text-gray-500 mb-3">
+          Response from {{ getResponder() }} to {{ ticket?.fullName }}
+        </div>
+        <!-- ✅ CORRECTION : Message conditionnel -->
+        <p class="text-sm text-gray-700 leading-relaxed bg-blue-50 p-4 rounded border">
+          {{ getResponseMessage() }}
+        </p>
+        <div class="flex justify-end space-x-2 mt-3">
+          <button
+            (click)="toggleLike(1)"
+            class="text-blue-500 hover:text-blue-600 text-xs bg-blue-100 rounded-full px-2 py-1"
+            [class.text-blue-600]="messages[1]?.liked"
+            title="J'aime"
+          >
+            <i class="fas fa-thumbs-up mr-1"></i>
+          </button>
+          <button
+            (click)="toggleDislike(1)"
+            class="text-[#B3C0DD] hover:text-blue-500 text-xs bg-blue-100 rounded-full px-2 py-1"
+            [class.text-red-600]="messages[1]?.disliked"
+            title="Je n'aime pas"
+          >
+            <i class="far fa-thumbs-down mr-1"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Message si pas encore de réponse -->
+      <div *ngIf="!hasResponse()" class="relative">
+        <div class="text-center py-8 text-gray-500 bg-gray-50 rounded border-2 border-dashed">
+          <i class="fas fa-clock text-2xl mb-2"></i>
+          <p class="text-sm">Waiting for support response</p>
+          <p class="text-xs mt-1">Your ticket will be processed as soon as possible</p>
+        </div>
+      </div>
+
+      <!-- Messages personnalisés ajoutés - INCHANGÉ -->
+      <div *ngFor="let msg of customMessages; let i = index" class="border-t border-gray-100 pt-4 relative">
+        <!-- Code existant pour les messages personnalisés... -->
+      </div>
+    </div>
+
+    <!-- ✅ MESSAGES FIREBASE - Section à ajouter dans votre template existant -->
+  <div *ngIf="firebaseMessages.length > 0" class="border-t border-gray-100 pt-6">
+    <h4 class="text-sm font-medium text-gray-900 mb-4">
+      <i class="fas fa-comments mr-2 text-blue-500"></i>
+      Discussion ({{ firebaseMessages.length }} messages)
+    </h4>
+    
+    <div class="space-y-4 max-h-60 overflow-y-auto">
+      <div *ngFor="let msg of firebaseMessages; let i = index" 
+           class="flex items-start space-x-3 p-3 bg-gray-50 rounded-lg">
+        
+        <!-- Avatar -->
+        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+          <span class="text-blue-600 font-medium text-sm">
+            {{ msg.sender.charAt(0).toUpperCase() }}
+          </span>
+        </div>
+        
+        <!-- Contenu du message -->
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center space-x-2">
+              <span class="font-medium text-gray-900 text-sm">{{ msg.sender }}</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+                    [class.bg-red-100]="msg.senderRole === 'admin'"
+                    [class.text-red-800]="msg.senderRole === 'admin'"
+                    [class.bg-blue-100]="msg.senderRole === 'technician'"
+                    [class.text-blue-800]="msg.senderRole === 'technician'"
+                    [class.bg-green-100]="msg.senderRole === 'user'"
+                    [class.text-green-800]="msg.senderRole === 'user'">
+                {{ msg.senderRole === 'admin' ? 'Admin' : msg.senderRole === 'technician' ? 'Tech' : 'User' }}
+              </span>
+            </div>
+            <span class="text-xs text-gray-500">
+              {{ formatTimestamp(msg.timestamp) }}
+            </span>
+          </div>
+          
+          <!-- Contenu du message -->
+          <p class="text-sm text-gray-700 leading-relaxed break-words"
+             [innerHTML]="formatMessageContent(msg.content)">
+          </p>
+          
+          <!-- Indicateur de réponse -->
+          <div *ngIf="msg.replyTo" class="mt-2 text-xs text-gray-500 italic">
+            <i class="fas fa-reply mr-1"></i>
+           In response to a previous message
+          </div>
+          
+          <!-- Actions du message -->
+          <div class="flex items-center space-x-3 mt-2">
+            <button class="text-xs text-gray-400 hover:text-blue-500 transition-colors"
+                    (click)="replyToMessage('firebase-' + i)"
+                    title="Répondre">
+              <i class="fas fa-reply mr-1"></i>
+              Answer
+            </button>
+            
+            <!-- Bouton supprimer (seulement pour l'auteur du message ou admin) -->
+            <button *ngIf="canDeleteMessage(msg)"
+                    class="text-xs text-gray-400 hover:text-red-500 transition-colors"
+                    (click)="deleteMessage(msg)"
+                    title="Supprimer">
+              <i class="fas fa-trash mr-1"></i>
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Message si pas de messages Firebase -->
+  <div *ngIf="firebaseMessages.length === 0" class="border-t border-gray-100 pt-6">
+    <div class="text-center py-6 text-gray-500">
+      <i class="fas fa-comment-slash text-2xl mb-2"></i>
+      <p class="text-sm">No messages in this discussion</p>
+      <p class="text-xs mt-1">Be the first to write a message</p>
+    </div>
+  </div>
+
+          <!-- Zone de saisie de message -->
+          <div class="p-8 mt-6">
+            <!-- Indicateur de réponse -->
+            <div *ngIf="replyingTo" class="mb-4 bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm text-blue-800">
+                  <i class="fas fa-reply mr-2"></i>
+                  You are replying to a message
+                </span>
+                <button 
+                  (click)="clearReply()"
+                  class="text-blue-600 hover:text-blue-800"
+                  title="Annuler la réponse"
+                >
+                  <i class="fas fa-times text-sm"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="relative">
+              <textarea
+                [(ngModel)]="message"
+                placeholder="Write a message ..."
+                class="w-full px-4 py-3 pb-16 border border-[#D3DCED] rounded-2xl resize-none focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-h-[120px] max-h-[200px] overflow-y-auto"
+                rows="5"
+                [class.font-bold]="isBold"
+                [class.italic]="isItalic"
+              ></textarea>
+
+              <!-- Icônes dans le textarea - Positionnées en bas avec plus d'espace -->
+              <div class="absolute bottom-3 left-4 flex items-center space-x-3 bg-white/90 backdrop-blur-sm rounded-lg px-2 py-1">
+                <button
+                  class="hover:text-gray-600 transition-colors p-1.5 rounded-md"
+                  [class.text-blue-600]="isBold"
+                  [class.bg-blue-100]="isBold"
+                  [class.text-[#B3C0DD]]="!isBold"
+                  (click)="toggleBold()"
+                  title="Gras"
+                >
+                  <i class="fas fa-bold text-sm"></i>
+                </button>
+                
+                <button
+                  class="hover:text-gray-600 transition-colors p-1.5 rounded-md"
+                  [class.text-blue-600]="isItalic"
+                  [class.bg-blue-100]="isItalic"
+                  [class.text-[#B3C0DD]]="!isItalic"
+                  (click)="toggleItalic()"
+                  title="Italique"
+                >
+                  <i class="fas fa-italic text-sm"></i>
+                </button>
+                
+                <button
+                  class="hover:text-gray-600 transition-colors p-1.5 rounded-md"
+                  [class.text-blue-600]="isList"
+                  [class.bg-blue-100]="isList"
+                  [class.text-[#B3C0DD]]="!isList"
+                  (click)="toggleList()"
+                  title="Liste"
+                >
+                  <i class="fas fa-clipboard-list text-sm"></i>
+                </button>
+                
+                <!-- Bouton Emoji avec sélecteur -->
+                <div class="relative">
+                  <button
+                    class="text-[#B3C0DD] hover:text-gray-600 transition-colors p-1.5 rounded-md"
+                    [class.text-blue-600]="showEmojiPicker"
+                    [class.bg-blue-100]="showEmojiPicker"
+                    (click)="toggleEmojiPicker(); $event.stopPropagation()"
+                    title="Ajouter un emoji"
+                  >
+                    <i class="far fa-smile text-sm"></i>
+                  </button>
+                  
+                  <!-- Sélecteur d'emojis -->
+                  <div 
+                    *ngIf="showEmojiPicker"
+                    class="absolute bottom-full left-0 mb-2 bg-white border border-gray-200 rounded-lg shadow-xl p-3 z-20 w-64"
+                    (click)="$event.stopPropagation()"
+                  >
+                    <div class="text-xs text-gray-500 mb-2 font-medium">Choose an emoji</div>
+                    <div class="grid grid-cols-10 gap-1">
+                      <button
+                        *ngFor="let emoji of emojis"
+                        class="w-6 h-6 flex items-center justify-center hover:bg-gray-100 rounded text-sm transition-colors"
+                        (click)="addEmoji(emoji)"
+                        title="{{emoji}}"
+                      >
+                        {{ emoji }}
+                      </button>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-gray-100">
+                      <button
+                        class="text-xs text-blue-600 hover:text-blue-800 transition-colors"
+                        (click)="addEmoji('😊')"
+                      >
+                        + More emojis
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                
+                <button
+                  class="text-[#B3C0DD] hover:text-gray-600 transition-colors p-1.5 rounded-md"
+                  (click)="attachFile()"
+                  title="Joindre un fichier"
+                >
+                  <i class="fas fa-paperclip text-sm"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Boutons en bas -->
+            <div class="flex justify-end mt-4">
+              <button
+                (click)="sendMessage()"
+                class="bg-blue-500 text-white px-6 py-2.5 rounded-xl text-sm font-medium hover:bg-blue-600 transition-colors flex items-center space-x-2"
+                [disabled]="!message.trim()"
+                [class.opacity-50]="!message.trim()"
+                [class.cursor-not-allowed]="!message.trim()"
+              >
+                <span>Send</span>
+                <i class="fas fa-paper-plane text-sm"></i>
+              </button>
+            </div>
+            
+            <!-- Aperçu des fichiers attachés (si nécessaire) -->
+            <div class="mt-4" *ngIf="message.includes('[Fichier attaché:')">
+              <div class="text-xs text-gray-500 mb-2">Files to send :</div>
+              <div class="bg-gray-50 p-2 rounded border text-sm text-gray-700">
+                <i class="fas fa-paperclip mr-1"></i>
+                The files will be attached to the message
+              </div>
+            </div>
+            
+            <div class="flex items-center justify-between pt-4 pb-4 mb-6 -ml-8 -mr-8 border-b border-[#D3DCED]"></div>
+          </div>
+        </div>
+      </div>
+    </div>

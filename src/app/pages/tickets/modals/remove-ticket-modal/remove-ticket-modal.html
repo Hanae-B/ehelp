@@ -1,0 +1,126 @@
+<div
+  *ngIf="isOpen"
+  class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center"
+>
+  <div class="bg-[#FFFFFF] rounded-xl shadow-2xl max-w-md w-full mx-4 p-6">
+    <!-- Message d'erreur si pas de permission -->
+    <div *ngIf="!canDeleteThisTicket()" class="text-center mb-4">
+      <div
+        class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4"
+      >
+        <i class="fas fa-exclamation-triangle text-red-500 text-2xl"></i>
+      </div>
+      <h2 class="text-xl font-semibold text-gray-900 mb-2">Access denied</h2>
+      <p class="text-gray-600 text-sm mb-3">
+        You are not allowed to delete this ticket.
+      </p>
+      <div class="text-xs text-gray-500 bg-gray-50 p-3 rounded border">
+        {{ getPermissionMessage() }}
+      </div>
+
+      <div class="flex justify-center mt-6">
+        <button
+          class="px-6 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors"
+          (click)="onCancel()"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+
+    <!-- Interface normale si permission accordée -->
+    <div *ngIf="canDeleteThisTicket()">
+      <div class="text-center mb-4">
+        <div
+          class="w-16 h-16 bg-[#FFE8DD] rounded-full flex items-center justify-center mx-auto mb-4"
+        >
+          <i class="fas fa-trash text-[#FFB99D] text-2xl"></i>
+        </div>
+        <!-- ✅ CORRECTION de la syntaxe conditionnelle -->
+        <h2 class="text-xl font-semibold text-gray-900 mb-2">
+          <span *ngIf="userRole === 'admin'">Archive the ticket?</span>
+          <span *ngIf="userRole !== 'admin'">Remove from your view?</span>
+        </h2>
+        <p class="text-gray-600 text-sm">
+          <span *ngIf="userRole === 'admin'">
+            Are you sure want to remove this ticket from your table?
+          </span>
+          <span *ngIf="userRole !== 'admin'">
+            Are you sure want to remove this ticket from your table?
+          </span>
+        </p>
+        <p class="text-gray-600 text-sm mt-2">
+          Ticket ID:
+          <span class="font-medium text-gray-900">#{{ ticket?.id }}</span>
+        </p>
+      </div>
+
+      <!-- Afficher les erreurs s'il y en a -->
+      <div
+        *ngIf="errorMessage"
+        class="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg"
+      >
+        <div class="flex items-center">
+          <i class="fas fa-exclamation-circle text-red-500 mr-2"></i>
+          <span class="text-red-700 text-sm">{{ errorMessage }}</span>
+        </div>
+      </div>
+
+      <!-- Information contextuelle -->
+      <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+        <div class="flex items-start">
+          <i class="fas fa-info-circle text-blue-500 mr-2 mt-0.5"></i>
+          <div class="text-blue-700 text-xs">
+            {{ getPermissionMessage() }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Boutons d'action -->
+      <div class="flex flex-col space-y-3 mt-6">
+        <button
+          class="w-full font-medium py-3 px-4 rounded-lg transition-colors duration-200 flex items-center justify-center"
+          [class]="
+            isRemoving
+              ? 'bg-gray-400 text-white cursor-not-allowed'
+              : 'bg-[#FFB99D] hover:bg-[#F98963] text-white'
+          "
+          [disabled]="isRemoving"
+          (click)="onRemove()"
+        >
+          <div
+            *ngIf="isRemoving"
+            class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"
+          ></div>
+          <!-- ✅ CORRECTION de la syntaxe conditionnelle -->
+          <span>
+            <span *ngIf="isRemoving">Deletion...</span>
+            <span *ngIf="!isRemoving && userRole === 'admin'">Archive</span>
+            <span *ngIf="!isRemoving && userRole !== 'admin'"
+              >Remove from my view</span
+            >
+          </span>
+        </button>
+
+        <button
+          class="w-full font-medium py-3 px-4 rounded-lg transition-colors duration-200"
+          [class]="
+            isRemoving
+              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+              : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+          "
+          [disabled]="isRemoving"
+          (click)="onCancel()"
+        >
+          Cancel
+        </button>
+      </div>
+
+      <!-- Debug info (seulement en développement) -->
+      <div class="mt-4 text-xs text-gray-400" *ngIf="false">
+        Role: {{ userRole }} | User: {{ currentUser?.email }} | CreatedBy:
+        {{ ticket?.createdBy }} | AssignedTo: {{ ticket?.assignedToEmail }}
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,17 @@
+<header class="bg-white shadow-sm border-b">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex justify-between items-center h-16">
+      <!-- Logo -->
+      <div>
+        <h1 class="text-xl font-bold text-blue-600">EHelpTaza</h1>
+      </div>
+      
+      <!-- Profile Dropdown (seulement si connecté) -->
+      <div *ngIf="authService.isAuthenticated()">
+        <app-profile-dropdown></app-profile-dropdown>
+      </div>
+    </div>
+  </div>
+</header>
+
+<router-outlet></router-outlet>

@@ -1,0 +1,372 @@
+<div class="flex h-screen">
+  <!-- Sidebar -->
+  <app-sidebar [activeRoute]="'overview'"></app-sidebar>
+
+  <!-- Main Content -->
+  <main class="flex-1 overflow-auto bg-gray-50">
+    <!-- Header -->
+    <header class="shadow-sm border-b px-6 py-4 bg-white relative">
+      <div class="flex items-center justify-end">
+        <div class="flex items-center space-x-4">
+          <!-- Composant Notification Bell intégré -->
+          <app-notification-bell></app-notification-bell>
+
+          <!-- Profil utilisateur -->
+          <!-- Profile Dropdown - ICI -->
+          <app-profile-dropdown></app-profile-dropdown>
+        </div>
+      </div>
+    </header>
+
+    <!-- Composant Toast Notifications -->
+    <app-toast-notification></app-toast-notification>
+
+    <div class="mt-4 ml-6 mb-4">
+      <h1 class="text-3xl font-bold text-gray-900">Overview</h1>
+    </div>
+
+    <!-- Stats Cards -->
+    <div
+      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 ml-4 mr-4"
+    >
+      <!-- Open Tickets -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-gray-500 text-sm font-medium mb-2">Open tickets</h3>
+        <div class="text-3xl font-bold text-gray-900 mb-2">
+          {{ openTickets }}
+        </div>
+        <div class="flex items-center text-sm">
+          <i class="fas fa-arrow-trend-up text-green-500 mr-2"></i>
+          <span class="text-green-500 font-semibold"
+            >{{ growthRates[1] }}%
+          </span>
+          <span class="text-gray-500 pl-2">Up from last hour</span>
+        </div>
+      </div>
+
+      <!-- New Tickets -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-gray-500 text-sm font-medium mb-2">New Tickets</h3>
+        <div class="text-3xl font-bold text-gray-900 mb-2">
+          {{ newTickets }}
+        </div>
+        <div class="flex items-center text-sm">
+          <i class="fas fa-arrow-trend-up text-green-500 mr-2"></i>
+          <span class="text-green-500 font-semibold"
+            >{{ growthRates[0] }}%</span
+          >
+          <span class="text-gray-500 pl-2">Up from last hour</span>
+        </div>
+      </div>
+
+      <!-- In Process Tickets -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-gray-500 text-sm font-medium mb-2">
+          In Process Tickets
+        </h3>
+        <div class="text-3xl font-bold text-gray-900 mb-2">
+          {{ inProcessTickets }}
+        </div>
+        <div class="flex items-center text-sm">
+          <i class="fas fa-arrow-trend-up text-green-500 mr-2"></i>
+          <span class="text-green-500 font-semibold"
+            >{{ growthRates[3] }}%</span
+          >
+          <span class="text-gray-500 pl-2">Up from last hour</span>
+        </div>
+      </div>
+
+      <!-- Closed Tickets -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-gray-500 text-sm font-medium mb-2">Closed Tickets</h3>
+        <div class="text-3xl font-bold text-gray-900 mb-2">
+          {{ closedTickets }}
+        </div>
+        <div class="flex items-center text-sm">
+          <i class="fas fa-arrow-trend-up text-green-500 mr-2"></i>
+          <span class="text-green-500 font-semibold"
+            >{{ growthRates[2] }}%</span
+          >
+          <span class="text-gray-500 pl-2">Up from last hour</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 ml-4">
+      <!-- Target Stats -->
+      <div
+        class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 lg:col-span-2"
+      >
+        <!-- Partie haute -->
+        <div class="flex justify-between items-start mb-6 pr-20">
+          <div class="flex flex-col items-center pl-20">
+            <h3 class="text-lg font-semibold text-gray-900 mb-2">
+              Target Stats
+            </h3>
+            <div class="text-4xl font-bold text-gray-900">
+              {{ totalTickets }}
+            </div>
+            <div class="text-gray-500 text-sm">Tickets</div>
+          </div>
+          <select
+            class="text-sm text-orange-500 border-none bg-transparent focus:outline-none cursor-pointer mr-10"
+          >
+            <option>Weekly</option>
+            <option>Monthly</option>
+          </select>
+        </div>
+
+        <!-- Trait de séparation -->
+        <div class="border-t border-gray-10 mb-6 mx-4"></div>
+
+        <!-- Target Stats avec Chart -->
+        <div class="flex items-center justify-between pl-12">
+          <!-- Chart circulaire -->
+          <div class="flex justify-center items-center" *ngIf="isBrowser">
+            <canvas
+              baseChart
+              [data]="pieChartData"
+              [options]="pieChartOptions"
+              type="doughnut"
+              width="160"
+              height="160"
+            >
+            </canvas>
+          </div>
+
+          <!-- Légende custom -->
+          <div class="space-y-3 flex-1 pl-40">
+            <div class="flex items-center pl-10">
+              <div class="w-3 h-3 bg-blue-400 rounded-full mr-3"></div>
+              <span class="text-sm text-gray-600">New Tickets</span>
+            </div>
+            <div class="flex items-center pl-10">
+              <div class="w-3 h-3 bg-yellow-300 rounded-full mr-3"></div>
+              <span class="text-sm text-gray-600">Open Tickets</span>
+            </div>
+            <div class="flex items-center pl-10">
+              <div class="w-3 h-3 bg-green-400 rounded-full mr-3"></div>
+              <span class="text-sm text-gray-600">Closed Tickets</span>
+            </div>
+            <div class="flex items-center pl-10">
+              <div class="w-3 h-3 bg-red-400 rounded-full mr-3"></div>
+              <span class="text-sm text-gray-600">In progress Tickets</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Technician Available - VERSION AMÉLIORÉE -->
+      <div
+        *ngIf="canViewTechnicians"
+        class="technician-section"
+        class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 lg:col-span-1 mr-4"
+      >
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="text-lg font-semibold text-gray-900">Technicians</h3>
+          <select
+            class="text-sm text-orange-500 border-none bg-transparent focus:outline-none cursor-pointer pr-1"
+            (change)="onTechnicianViewChange($event)"
+          >
+            <option value="all">View All</option>
+            <option value="available">Available</option>
+            <option value="online">Online</option>
+          </select>
+        </div>
+
+        <!-- Liste des techniciens -->
+        <div class="space-y-2 max-h-80 overflow-y-auto">
+          <app-technician-card
+            *ngFor="let technician of technicians"
+            [technician]="technician"
+            [showAssignButton]="latestTickets.length > 0"
+            (technicianClick)="onTechnicianClick($event)"
+            (assignClick)="onTechnicianAssign($event)"
+            (menuClick)="onTechnicianMenu($event)"
+          ></app-technician-card>
+
+          <!-- Message si aucun technicien -->
+          <div
+            *ngIf="technicians.length === 0"
+            class="text-center py-8 text-gray-500"
+          >
+            <i class="fas fa-users text-3xl mb-2"></i>
+            <p class="text-sm">No technicians found</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Latest Tickets Section -->
+    <div class="max-w-5xl mx-auto pr-0 mt-8">
+      <div
+        class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 mr-4 ml-4"
+      >
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Latest Tickets</h3>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="border-b border-gray-200 bg-[#FFF4F0]">
+              <tr>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s rounded-tl-lg"
+                >
+                  Ticket ID
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Priority
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Full Name
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Email
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Division
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Category
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Created
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Status
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s rounded-tr-lg"
+                >
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let ticket of latestTickets"
+                class="border-b border-gray-100 group"
+                [class.bg-blue-50]="isTicketPinnedForCurrentUser(ticket)"
+              >
+                <td class="py-3 font-medium pl-3 relative">
+                  <div class="flex items-center">
+                    <span>{{ ticket.id }}</span>
+                    <!-- Icône épinglé cliquable -->
+                    <i
+                      *ngIf="isTicketPinnedForCurrentUser(ticket)"
+                      class="fas fa-thumbtack text-blue-600 ml-2 text-xs cursor-pointer hover:text-blue-800 transition-colors"
+                      title="Cliquer pour désépingler"
+                      (click)="toggleTicketPin(ticket, $event)"
+                    ></i>
+                    <!-- Icône non épinglé cliquable -->
+                    <i
+                      *ngIf="!isTicketPinnedForCurrentUser(ticket)"
+                      class="far fa-thumbtack text-gray-400 ml-2 text-xs cursor-pointer hover:text-blue-600 transition-colors opacity-0 group-hover:opacity-100"
+                      title="Cliquer pour épingler"
+                      (click)="toggleTicketPin(ticket, $event)"
+                    ></i>
+                  </div>
+                </td>
+                <td class="py-3 pl-3">
+                  <span
+                    *ngIf="ticket.priority"
+                    class="inline-flex items-center"
+                  >
+                    <span
+                      [ngClass]="getPriorityDotClass(ticket.priority)"
+                    ></span>
+                    <span
+                      [ngClass]="getPriorityClass(ticket.priority) + ' text-sm'"
+                      >{{ ticket.priority }}</span
+                    >
+                  </span>
+                </td>
+                <td class="py-3 pl-3">{{ ticket.fullName }}</td>
+                <td class="py-3 pl-3">{{ ticket.email }}</td>
+                <td class="py-3 pl-3">{{ ticket.division }}</td>
+                <td class="py-3 pl-3">{{ ticket.category }}</td>
+                <td class="py-3 pl-3">{{ formatDate(ticket.createdAt) }}</td>
+                <td class="py-3 pl-3">
+                  <span [ngClass]="getStatusClass(ticket.status)">
+                    <span [ngClass]="getStatusDotClass(ticket.status)"></span>
+                    {{ ticket.status }}
+                  </span>
+                </td>
+                <td class="py-3 pl-3">
+                  <div class="flex space-x-2">
+                    <i
+                      class="fas fa-edit text-gray-400 cursor-pointer hover:text-gray-600"
+                      (click)="openDetails(ticket)"
+                      title="Edit ticket"
+                    ></i>
+                    <i
+                      class="fas fa-envelope text-gray-400 cursor-pointer hover:text-gray-600"
+                      (click)="openDiscussion(ticket)"
+                      title="Open discussion"
+                    ></i>
+                    <i
+                      class="fas fa-trash text-gray-400 cursor-pointer hover:text-gray-600"
+                      (click)="openRemove(ticket)"
+                      title="Remove ticket"
+                    ></i>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="latestTickets.length === 0">
+                <td colspan="9" class="py-8 text-center text-gray-500">
+                  No tickets available
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modals des tickets -->
+    <app-ticket-details-modal
+      [isOpen]="isDetailsOpen"
+      [ticket]="selectedTicket"
+      (close)="closeModals()"
+    >
+    </app-ticket-details-modal>
+
+    <app-discussion-modal
+      [isOpen]="isDiscussionOpen"
+      [ticket]="selectedTicket"
+      (close)="closeModals()"
+      (ticketPinToggled)="onTicketPinToggled($event)"
+    >
+    </app-discussion-modal>
+
+    <app-remove-ticket-modal
+      [isOpen]="isRemoveOpen"
+      [ticket]="selectedTicket"
+      (close)="onModalClose()"
+    >
+    </app-remove-ticket-modal>
+
+    <!-- Modal de détails du technicien -->
+    <app-technician-detail-modal
+      [isOpen]="isTechnicianDetailOpen"
+      [technician]="selectedTechnician"
+      (close)="closeTechnicianModal()"
+      (assignTicket)="onTechnicianModalAssign($event)"
+    >
+    </app-technician-detail-modal>
+  </main>
+</div>

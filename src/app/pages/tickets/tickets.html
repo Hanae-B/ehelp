@@ -1,0 +1,552 @@
+<!-- src/app/pages/tickets/tickets.component.html -->
+<div class="flex h-screen">
+  <!-- Sidebar -->
+  <app-sidebar [activeRoute]="'tickets'"></app-sidebar>
+
+  <!-- Main Content -->
+  <main class="flex-1 overflow-auto">
+    <!-- Header -->
+    <header class="shadow-sm border-b px-6 py-4 bg-white relative">
+      <div class="flex items-center justify-end">
+        <div class="flex items-center space-x-4">
+          <!-- Notification component -->
+          <app-notification-bell></app-notification-bell>
+
+          <!-- User profile -->
+          <!-- Profile Dropdown - ICI -->
+            <app-profile-dropdown></app-profile-dropdown>
+            
+        </div>
+      </div>
+    </header>
+
+     <!-- Also add this indicator in the title section to see stats -->
+    <div class="px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center space-x-4">
+        <h1 class="text-3xl font-bold text-gray-900">Requests</h1>
+
+        <!-- Pinned tickets counter -->
+        <div
+          *ngIf="getPinnedTicketsCount() > 0"
+          class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium"
+        >
+          <i class="fas fa-thumbtack mr-1 text-xs"></i>
+          {{ getPinnedTicketsCount() }}/3 pinned
+        </div>
+
+        <!-- New: Unassigned tickets counter -->
+        <div
+          *ngIf="getTicketStats().unassigned > 0"
+          class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium"
+        >
+          <i class="fas fa-user-plus mr-1 text-xs"></i>
+          {{ getTicketStats().unassigned }} unassigned
+        </div>
+
+        <!-- New: No priority tickets counter -->
+        <div
+          *ngIf="getTicketStats().noPriority > 0"
+          class="bg-orange-100 text-orange-800 px-3 py-1 rounded-full text-sm font-medium"
+        >
+          <i class="fas fa-flag mr-1 text-xs"></i>
+          {{ getTicketStats().noPriority }} no priority
+        </div>
+      </div>
+
+      <button *ngIf="canCreateTickets"
+        (click)="navigateToCreateTicket()"
+        [disabled]="isAnyLoading()"
+        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <span class="text-lg" *ngIf="!isAnyLoading()">+</span>
+        <div
+          class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+          *ngIf="isAnyLoading()"
+        ></div>
+        <span>New Ticket</span>
+      </button>
+    </div>
+
+    <!-- Search and Filter Section -->
+    <div class="px-6">
+      <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div class="flex items-center space-x-4">
+          <!-- Large Search Bar -->
+          <div class="flex-1 relative">
+            <div
+              class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"
+            >
+              <i class="fas fa-search text-gray-400"></i>
+            </div>
+            <input
+              type="text"
+              placeholder="Search Ticket ID, Name..."
+              [(ngModel)]="searchTerm"
+              (input)="onSearchChange()"
+              class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            />
+          </div>
+
+          <!-- Filter Button -->
+          <div class="relative">
+            <button
+              (click)="toggleFilterDropdown()"
+              class="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              <i class="fas fa-filter text-gray-500"></i>
+              <span class="text-gray-700">Filter</span>
+              <span
+                *ngIf="getActiveFiltersCount() > 0"
+                class="ml-1 bg-orange-500 text-white text-xs rounded-full px-2 py-0.5"
+              >
+                {{ getActiveFiltersCount() }}
+              </span>
+            </button>
+
+            <!-- Filter Dropdown -->
+            <div
+              *ngIf="showFilterDropdown"
+              class="absolute top-12 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-20 w-72 p-4"
+            >
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-semibold text-gray-900">Filter</h3>
+                <i
+                  class="fas fa-times text-gray-400 cursor-pointer"
+                  (click)="toggleFilterDropdown()"
+                ></i>
+              </div>
+
+              <div class="space-y-4">
+  <!-- Category Filter - Conditionnel selon les permissions -->
+  <div class="relative" *ngIf="canFilterByCategory">
+    <button
+      (click)="toggleCategoryDropdown()"
+      class="w-full text-left px-3 py-2 border border-gray-300 rounded-lg flex items-center justify-between hover:bg-gray-50"
+    >
+      <span class="text-gray-700">Category</span>
+      <i
+        class="fas fa-chevron-down text-gray-400"
+        [class.rotate-180]="showCategoryDropdown"
+      ></i>
+    </button>
+    <div
+      *ngIf="showCategoryDropdown"
+      class="absolute top-12 left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-30 max-h-48 overflow-y-auto"
+    >
+      <div class="p-2">
+        <label
+          *ngFor="let category of categories"
+          class="flex items-center p-2 hover:bg-gray-50 cursor-pointer"
+        >
+          <input
+            type="checkbox"
+            [checked]="isFilterActive(filterCategory, category)"
+            (change)="toggleFilter(filterCategory, category)"
+            class="mr-2"
+          />
+          {{ category }}
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Filter - Conditionnel selon les permissions -->
+  <div class="relative" *ngIf="canFilterByStatus">
+    <button
+      (click)="toggleStatusDropdown()"
+      class="w-full text-left px-3 py-2 border border-gray-300 rounded-lg flex items-center justify-between hover:bg-gray-50"
+    >
+      <span class="text-gray-700">Status</span>
+      <i
+        class="fas fa-chevron-down text-gray-400"
+        [class.rotate-180]="showStatusDropdown"
+      ></i>
+    </button>
+    <div
+      *ngIf="showStatusDropdown"
+      class="absolute top-12 left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-30"
+    >
+      <div class="p-3">
+        <div
+          *ngFor="let status of statuses"
+          class="flex items-center p-2 hover:bg-gray-50 cursor-pointer rounded"
+          (click)="toggleFilter(filterStatus, status)"
+        >
+          <input
+            type="checkbox"
+            [checked]="isFilterActive(filterStatus, status)"
+            class="mr-3"
+            (click)="$event.stopPropagation()"
+          />
+          <span [ngClass]="getStatusClass(status)">
+            <span [ngClass]="getStatusDotClass(status)"></span>
+            {{ status }}
+          </span>
+          <!-- Note explicative pour les techniciens sur le statut "New" -->
+          <span 
+            *ngIf="status === 'New' && userRole === 'technician'" 
+            class="ml-2 text-xs text-gray-500 italic"
+          >
+            (non visible pour vous)
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assign To Filter - SEULEMENT pour admin -->
+  <div class="relative" *ngIf="canFilterByAssignedTo">
+    <button
+      (click)="toggleAssignDropdown()"
+      class="w-full text-left px-3 py-2 border border-gray-300 rounded-lg flex items-center justify-between hover:bg-gray-50"
+    >
+      <span class="text-gray-700">Assign to</span>
+      <i
+        class="fas fa-chevron-down text-gray-400"
+        [class.rotate-180]="showAssignDropdown"
+      ></i>
+    </button>
+    <div
+      *ngIf="showAssignDropdown"
+      class="absolute top-12 left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-30 max-h-48 overflow-y-auto"
+    >
+      <div class="p-2">
+        <label
+          *ngFor="let user of assignedUsers"
+          class="flex items-center p-2 hover:bg-gray-50 cursor-pointer"
+        >
+          <input
+            type="checkbox"
+            [checked]="isFilterActive(filterAssignedTo, user)"
+            (change)="toggleFilter(filterAssignedTo, user)"
+            class="mr-2"
+          />
+          {{ user }}
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Date Filter - Conditionnel selon les permissions -->
+  <div class="relative" *ngIf="canFilterByDateRange">
+    <button
+      (click)="toggleDateDropdown()"
+      class="w-full text-left px-3 py-2 border border-gray-300 rounded-lg flex items-center justify-between hover:bg-gray-50"
+    >
+      <span class="text-gray-700">Date Range</span>
+      <i
+        class="fas fa-chevron-down text-gray-400"
+        [class.rotate-180]="showDateDropdown"
+      ></i>
+    </button>
+    <div
+      *ngIf="showDateDropdown"
+      class="absolute top-12 left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-30 p-4 w-80"
+    >
+      <!-- Quick Date Options -->
+      <div class="mb-4">
+        <h4 class="text-sm font-medium text-gray-900 mb-2">
+          Quick Select
+        </h4>
+        <div class="space-y-1">
+          <button
+            *ngFor="let range of quickDateRanges"
+            (click)="selectDateRange(range.value)"
+            class="w-full text-left p-2 hover:bg-gray-50 rounded text-sm text-gray-700"
+            [class.bg-orange-50]="selectedDateRange === range.value"
+            [class.text-orange-600]="selectedDateRange === range.value"
+          >
+            {{ range.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Custom Date Range -->
+      <div class="border-t pt-4">
+        <h4 class="text-sm font-medium text-gray-900 mb-2">
+          Custom Range
+        </h4>
+        <div class="space-y-2">
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">From</label>
+            <input
+              type="date"
+              [(ngModel)]="customDateFrom"
+              (change)="onCustomDateChange()"
+              class="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+            />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">To</label>
+            <input
+              type="date"
+              [(ngModel)]="customDateTo"
+              (change)="onCustomDateChange()"
+              class="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message informatif si aucun filtre n'est disponible -->
+  <div 
+    *ngIf="!canFilterByCategory && !canFilterByStatus && !canFilterByAssignedTo && !canFilterByDateRange"
+    class="text-center py-4 text-gray-500"
+  >
+    <i class="fas fa-info-circle mb-2"></i>
+    <p class="text-sm">Aucun filtre disponible pour votre rôle</p>
+  </div>
+
+ 
+
+  <!-- Reset Button -->
+  <button
+    (click)="resetFilters()"
+    class="w-full py-2 px-4 border border-gray-300 rounded-3xl text-gray-700 hover:bg-gray-50 transition-colors"
+  >
+    Reset Filters
+  </button>
+</div>
+            </div>
+          </div>
+
+          <!-- Sort Button -->
+          <div class="relative">
+            <button
+              (click)="toggleSort()"
+              class="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              <span class="text-gray-700">Sort by Date</span>
+              <i
+                class="fas fa-arrow-up text-gray-500"
+                *ngIf="sortDirection === 'asc'"
+              ></i>
+              <i
+                class="fas fa-arrow-down text-gray-500"
+                *ngIf="sortDirection === 'desc'"
+              ></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+   
+
+    <!-- Tickets Table -->
+    <div class="max-w-5xl mx-auto pr-0 -mt-2">
+      <div class="bg-white p-4 shadow-sm border border-gray-200 mb-6 mr-6 ml-6">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="border-b border-gray-200 bg-[#FFF4F0]">
+              <tr>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s rounded-tl-lg"
+                >
+                  Ticket ID
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Priority
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Full Name
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Email
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Division
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Category
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Created
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s"
+                >
+                  Status
+                </th>
+                <th
+                  class="text-left py-3 px-3 text-[#5B2B1A] font-medium text-s rounded-tr-lg"
+                >
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+  *ngFor="let ticket of filteredTickets"
+  class="border-b border-gray-100 group"
+  [class.bg-blue-50]="isTicketPinnedForCurrentUser(ticket)"
+>
+                <!-- Dans la première colonne du tableau -->
+<td class="py-3 font-medium pl-3 relative">
+  <div class="flex items-center">
+    <span>{{ ticket.id }}</span>
+    <!-- Icône épinglé pour l'utilisateur actuel -->
+    <i
+      *ngIf="isTicketPinnedForCurrentUser(ticket)"
+      class="fas fa-thumbtack text-blue-600 ml-2 text-xs cursor-pointer hover:text-blue-800 transition-colors"
+      title="Cliquer pour désépingler"
+      (click)="toggleTicketPin(ticket, $event)"
+    ></i>
+    <!-- Icône non épinglé pour l'utilisateur actuel -->
+    <i
+      *ngIf="!isTicketPinnedForCurrentUser(ticket)"
+      class="far fa-thumbtack text-gray-400 ml-2 text-xs cursor-pointer hover:text-blue-600 transition-colors opacity-0 group-hover:opacity-100"
+      title="Cliquer pour épingler"
+      (click)="toggleTicketPin(ticket, $event)"
+    ></i>
+  </div>
+</td>
+                <!-- Priority : -->
+                <td class="py-3 pl-3">
+                  <div *ngIf="ticket.priority">
+                    <span class="inline-flex items-center">
+                      <span
+                        [ngClass]="getPriorityDotClass(ticket.priority)"
+                      ></span>
+                      <span
+                        [ngClass]="
+                          getPriorityClass(ticket.priority) + ' text-sm'
+                        "
+                      >
+                        {{ ticket.priority }}
+                      </span>
+                    </span>
+                  </div>
+                </td>
+
+                <td class="py-3 pl-3">{{ ticket.fullName }}</td>
+                <td class="py-3 pl-3">{{ ticket.email }}</td>
+                <td class="py-3 pl-3">{{ ticket.division }}</td>
+                <td class="py-3 pl-3">{{ ticket.category }}</td>
+<td class="py-3 pl-3">{{ formatDate(ticket.createdAt) }}</td>
+                <td class="py-3 pl-3">
+                  <span [ngClass]="getStatusClass(ticket.status)">
+                    <span [ngClass]="getStatusDotClass(ticket.status)"></span>
+                    {{ ticket.status }}
+                  </span>
+                </td>
+                <!-- Replace the Actions column with this to include assignment: -->
+                <td class="py-3 pl-3">
+                  <div class="flex space-x-2">
+                    <!-- Edit button with loading -->
+                    <button
+                      (click)="openDetails(ticket)"
+                      [disabled]="isTicketUpdateLoading(ticket.id)"
+                      class="text-gray-400 hover:text-gray-600 p-1 transition-colors disabled:opacity-50"
+                      title="Edit ticket"
+                    >
+                      <i
+                        class="fas fa-edit text-sm"
+                        *ngIf="!isTicketUpdateLoading(ticket.id)"
+                      ></i>
+                      <div
+                        class="w-4 h-4 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin"
+                        *ngIf="isTicketUpdateLoading(ticket.id)"
+                      ></div>
+                    </button>
+
+                    <!-- Discussion button -->
+                    <button
+                      (click)="openDiscussion(ticket)"
+                      class="text-gray-400 hover:text-gray-600 p-1 transition-colors"
+                      title="Open discussion"
+                    >
+                      <i class="fas fa-envelope text-sm"></i>
+                    </button>
+
+                    <!-- Delete button with loading -->
+                    <button
+                      (click)="openRemove(ticket)"
+                      [disabled]="ticket.id && isTicketDeletionLoading(ticket.id)"
+                      class="text-gray-400 hover:text-red-600 p-1 transition-colors disabled:opacity-50"
+                      title="Delete ticket"
+                    >
+                      <i
+                        class="fas fa-trash text-sm"
+                        *ngIf="ticket.id && !isTicketDeletionLoading(ticket.id)"
+                      ></i>
+                      <div
+                        class="w-4 h-4 border-2 border-red-300 border-t-red-600 rounded-full animate-spin"
+                        *ngIf="ticket.id && isTicketDeletionLoading(ticket.id)"
+                      ></div>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="filteredTickets.length === 0">
+                <td colspan="9" class="py-8 text-center text-gray-500">
+                  No tickets found with current filters
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modals -->
+    <app-ticket-details-modal
+      [isOpen]="isDetailsOpen"
+      [ticket]="selectedTicket"
+      (close)="closeModals()"
+    >
+    </app-ticket-details-modal>
+
+    <app-discussion-modal
+      [isOpen]="isDiscussionOpen"
+      [ticket]="selectedTicket"
+      (close)="closeModals()"
+      (ticketPinToggled)="onTicketPinToggled($event)"
+    >
+    </app-discussion-modal>
+
+    <app-remove-ticket-modal
+      [isOpen]="isRemoveOpen"
+      [ticket]="selectedTicket"
+      (close)="closeModals()"
+      (confirm)="deleteTicket(selectedTicket)"
+    >
+    </app-remove-ticket-modal>
+
+    <!-- Pagination -->
+    <div
+      class="flex justify-between items-center mt-4 pt-4 ml-6 mr-6 mb-3 border-t border-gray-200"
+    >
+      <div class="text-sm text-gray-600">
+        Showing {{ filteredTickets.length }} of {{ tickets.length }} ticket(s)
+      </div>
+      <div class="flex space-x-2">
+        <button
+          class="px-3 py-1 text-sm text-gray-400 bg-[#E1E1E1] shadow-lg rounded opacity-50 cursor-not-allowed"
+        >
+          Previous
+        </button>
+        <button
+          class="px-3 py-1 text-sm text-white bg-[#828282] shadow-lg rounded hover:bg-[#626262]"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+    
+  </main>
+</div>

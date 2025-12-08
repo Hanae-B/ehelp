@@ -1,0 +1,181 @@
+import { Injectable } from '@angular/core';
+import { 
+  Firestore,
+  collection,
+  doc,
+  addDoc,
+  setDoc,
+  getDoc,
+  getDocs,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+  limit,
+  onSnapshot,
+  serverTimestamp,
+  DocumentReference,
+  Query,
+  CollectionReference
+} from '@angular/fire/firestore';
+import { Observable } from 'rxjs';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class FirebaseService {
+  
+  constructor(private firestore: Firestore) {}
+
+  // ==================== COLLECTIONS REFERENCES ====================
+  getUsersCollection(): CollectionReference {
+    return collection(this.firestore, 'users');
+  }
+
+  getTicketsCollection(): CollectionReference {
+    return collection(this.firestore, 'tickets');
+  }
+
+  // ==================== USER OPERATIONS ====================
+  async createUser(uid: string, userData: any): Promise<void> {
+    const userRef = doc(this.firestore, 'users', uid);
+    return setDoc(userRef, {
+      ...userData,
+      createdAt: serverTimestamp(),
+      lastLoginAt: serverTimestamp()
+    });
+  }
+
+  async getUser(uid: string): Promise<any> {
+    const userRef = doc(this.firestore, 'users', uid);
+    const userSnap = await getDoc(userRef);
+    return userSnap.exists() ? { id: userSnap.id, ...userSnap.data() } : null;
+  }
+
+  async updateUser(uid: string, userData: Partial<any>): Promise<void> {
+    const userRef = doc(this.firestore, 'users', uid);
+    return updateDoc(userRef, {
+      ...userData,
+      lastLoginAt: serverTimestamp()
+    });
+  }
+
+  // ==================== TICKET OPERATIONS (pour plus tard) ====================
+  async createTicket(ticketData: any): Promise<DocumentReference> {
+    return addDoc(this.getTicketsCollection(), {
+      ...ticketData,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+  }
+
+  async getTicket(ticketId: string): Promise<any> {
+    const ticketRef = doc(this.firestore, 'tickets', ticketId);
+    const ticketSnap = await getDoc(ticketRef);
+    return ticketSnap.exists() ? { id: ticketSnap.id, ...ticketSnap.data() } : null;
+  }
+
+  async updateTicket(ticketId: string, ticketData: Partial<any>): Promise<void> {
+    const ticketRef = doc(this.firestore, 'tickets', ticketId);
+    return updateDoc(ticketRef, {
+      ...ticketData,
+      updatedAt: serverTimestamp()
+    });
+  }
+
+  async deleteTicket(ticketId: string): Promise<void> {
+    const ticketRef = doc(this.firestore, 'tickets', ticketId);
+    return deleteDoc(ticketRef);
+  }
+
+  // ==================== REAL-TIME LISTENERS ====================
+  getUserTickets(userId: string): Observable<any[]> {
+    return new Observable(observer => {
+      const q = query(
+        this.getTicketsCollection(),
+        where('createdBy', '==', userId),
+        orderBy('createdAt', 'desc')
+      );
+
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const tickets = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+        observer.next(tickets);
+      }, (error) => {
+        observer.error(error);
+      });
+
+      return unsubscribe;
+    });
+  }
+
+  getAllTickets(): Observable<any[]> {
+    return new Observable(observer => {
+      const q = query(
+        this.getTicketsCollection(),
+        orderBy('createdAt', 'desc')
+      );
+
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const tickets = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+        observer.next(tickets);
+      }, (error) => {
+        observer.error(error);
+      });
+
+      return unsubscribe;
+    });
+  }
+
+  // ==================== UTILITY METHODS ====================
+  async checkUserExists(email: string): Promise<boolean> {
+    const q = query(this.getUsersCollection(), where('email', '==', email));
+    const querySnapshot = await getDocs(q);
+    return !querySnapshot.empty;
+  }
+
+  // Méthode pour créer des index composites (à exécuter une fois)
+  async initializeFirestoreIndexes(): Promise<void> {
+    // Cette méthode peut contenir des requêtes qui créeront automatiquement les index nécessaires
+    // Firebase créera les index automatiquement lors de la première utilisation
+    console.log('Firestore indexes will be created automatically on first query execution');
+  }
+
+  // ==================== BATCH OPERATIONS ====================
+  // Pour les opérations en lot (utile pour les migrations ou les mises à jour massives)
+  async batchUpdate(updates: { collection: string, docId: string, data: any }[]): Promise<void> {
+    // Cette fonctionnalité peut être ajoutée plus tard si nécessaire
+    // Pour l'instant, nous nous concentrons sur les opérations simples
+    console.log('Batch operations can be implemented when needed');
+  }
+
+  // ==================== SECURITY RULES HELPERS ====================
+  // Ces méthodes aideront à comprendre les règles de sécurité nécessaires
+  getSecurityRulesInfo(): string {
+    return `
+      Suggested Firestore Security Rules:
+      
+      rules_version = '2';
+      service cloud.firestore {
+        match /databases/{database}/documents {
+          // Users can only read/write their own data
+          match /users/{userId} {
+            allow read, write: if request.auth != null && request.auth.uid == userId;
+          }
+          
+          // Tickets rules (to be defined based on your needs)
+          match /tickets/{ticketId} {
+            allow read, write: if request.auth != null;
+            // Add more specific rules based on user roles
+          }
+        }
+      }
+    `;
+  }
+}

@@ -1,0 +1,147 @@
+import { Component, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+
+@Component({
+  selector: 'app-status-indicator',
+  standalone: true,
+  imports: [CommonModule],
+  template: `
+    <!-- Status Indicator -->
+    <div class="fixed bottom-4 left-4 z-40" *ngIf="showIndicator">
+      <div class="bg-white rounded-lg shadow-lg border border-gray-200 p-3 min-w-64 max-w-80">
+        <div class="flex items-center space-x-3">
+          <!-- Status Icon -->
+          <div
+            class="w-8 h-8 rounded-full flex items-center justify-center"
+            [ngClass]="getStatusClass()"
+          >
+            <i [class]="getStatusIcon()" class="text-sm text-white"></i>
+          </div>
+          
+          <!-- Content -->
+          <div class="flex-1">
+            <p class="text-sm font-medium text-gray-900">{{ title }}</p>
+            <p class="text-xs text-gray-500">{{ message }}</p>
+            
+            <!-- Progress Bar -->
+            <div *ngIf="showProgress" class="mt-2 w-full bg-gray-200 rounded-full h-1">
+              <div
+                class="h-1 rounded-full transition-all duration-300"
+                [ngClass]="getProgressClass()"
+                [style.width.%]="progress"
+              ></div>
+            </div>
+          </div>
+          
+          <!-- Close Button -->
+          <button
+            (click)="hideIndicator()"
+            class="text-gray-400 hover:text-gray-600 focus:outline-none"
+            *ngIf="dismissible"
+          >
+            <i class="fas fa-times text-xs"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  `,
+  styles: [`
+    /* Animation pour l'apparition */
+    .status-indicator-enter {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+    
+    .status-indicator-enter-active {
+      transform: translateY(0);
+      opacity: 1;
+      transition: all 0.3s ease-out;
+    }
+    
+    .status-indicator-leave {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    
+    .status-indicator-leave-active {
+      transform: translateY(100%);
+      opacity: 0;
+      transition: all 0.3s ease-in;
+    }
+  `]
+})
+export class StatusIndicatorComponent {
+  @Input() showIndicator: boolean = false;
+  @Input() status: 'loading' | 'success' | 'error' | 'warning' | 'info' = 'info';
+  @Input() title: string = '';
+  @Input() message: string = '';
+  @Input() showProgress: boolean = false;
+  @Input() progress: number = 0;
+  @Input() dismissible: boolean = true;
+  @Input() autoDismiss: boolean = false;
+  @Input() autoDismissDelay: number = 5000;
+
+  private autoDismissTimer?: any;
+
+  ngOnChanges(): void {
+    if (this.showIndicator && this.autoDismiss) {
+      this.startAutoDismiss();
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.autoDismissTimer) {
+      clearTimeout(this.autoDismissTimer);
+    }
+  }
+
+  hideIndicator(): void {
+    this.showIndicator = false;
+    if (this.autoDismissTimer) {
+      clearTimeout(this.autoDismissTimer);
+    }
+  }
+
+  private startAutoDismiss(): void {
+    if (this.autoDismissTimer) {
+      clearTimeout(this.autoDismissTimer);
+    }
+    
+    this.autoDismissTimer = setTimeout(() => {
+      this.hideIndicator();
+    }, this.autoDismissDelay);
+  }
+
+  getStatusClass(): string {
+    switch (this.status) {
+      case 'loading': return 'bg-blue-500';
+      case 'success': return 'bg-green-500';
+      case 'error': return 'bg-red-500';
+      case 'warning': return 'bg-yellow-500';
+      case 'info': return 'bg-gray-500';
+      default: return 'bg-gray-500';
+    }
+  }
+
+  getStatusIcon(): string {
+    switch (this.status) {
+      case 'loading': return 'fas fa-spinner fa-spin';
+      case 'success': return 'fas fa-check';
+      case 'error': return 'fas fa-times';
+      case 'warning': return 'fas fa-exclamation-triangle';
+      case 'info': return 'fas fa-info';
+      default: return 'fas fa-info';
+    }
+  }
+
+  getProgressClass(): string {
+    switch (this.status) {
+      case 'loading': return 'bg-blue-500';
+      case 'success': return 'bg-green-500';
+      case 'error': return 'bg-red-500';
+      case 'warning': return 'bg-yellow-500';
+      case 'info': return 'bg-gray-500';
+      default: return 'bg-gray-500';
+    }
+  }
+}
